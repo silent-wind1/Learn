@@ -7,6 +7,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 
 @Slf4j
 @RestController
@@ -52,4 +54,21 @@ public class RabbitMQController {
         rabbitTemplate.convertAndSend(exchangeName, "blue", message);
     }
 
+
+    @GetMapping(value = "/pay")
+    public String sendPayOrder() {
+        DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss");
+        String messages = "这是一条延时消息，消息的发送时间为：" + LocalTime.now().format(timeFormatter);
+        rabbitTemplate.convertAndSend(
+                "delay.direct",
+                "delay",
+                messages,
+                message -> {
+                    // 消息在缓冲队列中存留5秒，过期后由 RabbitMQ 自动转入死信队列。
+                    message.getMessageProperties().setExpiration("5000");
+                    return message;
+                });
+        log.info("已向缓冲队列 delay.queue 发送消息，过期时间为5秒");
+        return "发送成功";
+    }
 }

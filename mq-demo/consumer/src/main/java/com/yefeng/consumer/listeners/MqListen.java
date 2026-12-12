@@ -151,4 +151,16 @@ public class MqListen {
         System.out.println(Arrays.toString(result.toArray(new String[0])));
     }
 
+
+
+    // 只消费死信队列，缓冲队列 delay.queue 不设置监听器。
+    @RabbitListener(bindings = @QueueBinding(
+            value = @Queue(name = "dead.queue", durable = "true"),
+            exchange = @Exchange(name = "dead.direct"),
+            key = "dead"
+    ))
+    public void listenDeadQueue(String msg) {
+        log.info("死信队列收到消息：{}", msg);
+    }
+
 }
